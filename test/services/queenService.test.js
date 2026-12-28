@@ -46,24 +46,17 @@ describe("queenService", () => {
             id: "queen1",
             name: "name1",
           },
+          season: {
+            id: "season1",
+            name: "Drag Season 1",
+            franchise: "Franchise 1",
+            esTournament: false,
+          },
+          participate_bracket: {
+            bracket: 0,
+            merge: false,
+          },
           image_url: "image_url1",
-          season: "season1",
-        },
-        {
-          queen: {
-            id: "queen2",
-            name: "name2",
-          },
-          image_url: "image_url2",
-          season: "season1",
-        },
-        {
-          queen: {
-            id: "queen3",
-            name: "name3",
-          },
-          image_url: "image_url3",
-          season: "season1",
         },
       ];
       const totalPages = 1;
@@ -72,13 +65,20 @@ describe("queenService", () => {
       const result = await queenService.listQueens(SeasonSelected, page);
       expect(queenApiClient.get).toHaveBeenCalledWith(SeasonSelected, page);
 
-      expect(result.data[0].season).toEqual(SeasonSelected.id);
+      expect(result.data[0].season.id).toEqual(SeasonSelected.id);
       expect(result.totalPages).toEqual(1);
       expect(result.data[0]).toEqual({
         id: "queen1",
         name: "name1",
         image_url: "image_url1",
-        season: "season1",
+        season: {
+          id: "season1",
+          name: "Drag Season 1",
+          franchise: "Franchise 1",
+          esTournament: false,
+        },
+        bracket: 0,
+        merge: false,
       });
     });
 
@@ -118,6 +118,8 @@ describe("queenService", () => {
       const name = "name";
       const season = { id: "season1", franchise: "FR1" };
       const image_Url = "image1";
+      const bracket = 0;
+      const merge = false;
 
       vi.spyOn(supabaseStorageService, "uploadImgQueen").mockResolvedValue(
         "imgPath",
@@ -133,7 +135,13 @@ describe("queenService", () => {
         exists: true,
       });
 
-      const result = await queenService.createQueen(name, season, image_Url);
+      const result = await queenService.createQueen(
+        name,
+        season,
+        image_Url,
+        bracket,
+        merge,
+      );
 
       expect(supabaseStorageService.uploadImgQueen).toHaveBeenCalledWith(
         season,
@@ -151,6 +159,8 @@ describe("queenService", () => {
         name: "name",
         seasonId: "season1",
         image_url: "imgUrl",
+        bracket: bracket,
+        merge: merge,
       });
 
       expect(result.exists).toBe(true);
@@ -160,6 +170,8 @@ describe("queenService", () => {
       const name = "name";
       const season = { id: "season1", franchise: "FR1" };
       const image_Url = "image1";
+      const bracket = 0;
+      const merge = false;
 
       vi.spyOn(supabaseStorageService, "uploadImgQueen").mockResolvedValue(
         "imgPath",
@@ -177,7 +189,13 @@ describe("queenService", () => {
         exists: true,
       });
 
-      const result = await queenService.createQueen(name, season, image_Url);
+      const result = await queenService.createQueen(
+        name,
+        season,
+        image_Url,
+        bracket,
+        merge,
+      );
 
       expect(queenService.existsQueen).toHaveBeenCalledWith(name);
 
@@ -185,6 +203,8 @@ describe("queenService", () => {
         "queen1",
         "season1",
         "imgUrl",
+        0,
+        false,
       );
 
       expect(result.exists).toEqual(true);
@@ -192,7 +212,7 @@ describe("queenService", () => {
 
     it("devuelve todos los errores cuando la entrada es inválida", async () => {
       const error = await queenService
-        .createQueen(null, null, null)
+        .createQueen(null, null, null, null, null)
         .catch((error) => error);
 
       expect(error.message).toBe("Invalid data");
@@ -201,12 +221,14 @@ describe("queenService", () => {
         "Name is required",
         "Season is required to create queen",
         "Image is required",
+        "Bracket is required to create queen",
+        "Merge is required to create queen",
       ]);
     });
 
     it("devuelve todos los errores cuando season es inválida", async () => {
       const error = await queenService
-        .createQueen("name1", {}, "url1")
+        .createQueen("name1", {}, "url1", 0, false)
         .catch((error) => error);
 
       expect(error.message).toBe("Invalid data");
@@ -228,6 +250,8 @@ describe("queenService", () => {
         franchise: "FR1",
       };
       const image_Url = "image1";
+      const bracket = 0;
+      const merge = false;
 
       vi.spyOn(supabaseStorageService, "uploadImgQueen").mockResolvedValue(
         "imgPath",
@@ -240,7 +264,7 @@ describe("queenService", () => {
       vi.spyOn(queenService, "existsQueen").mockResolvedValue(false);
 
       await expect(
-        queenService.createQueen(name, season, image_Url),
+        queenService.createQueen(name, season, image_Url, bracket, merge),
       ).rejects.toThrow("Error creating queen");
     });
 
@@ -257,9 +281,11 @@ describe("queenService", () => {
         franchise: "FR1",
       };
       const image_Url = "image1";
+      const bracket = 0;
+      const merge = false;
 
       await expect(
-        queenService.createQueen(name, season, image_Url),
+        queenService.createQueen(name, season, image_Url, bracket, merge),
       ).rejects.toThrow("Error uploading image");
     });
 
@@ -285,9 +311,11 @@ describe("queenService", () => {
         franchise: "FR1",
       };
       const image_Url = "image1";
+      const bracket = 0;
+      const merge = false;
 
       await expect(
-        queenService.createQueen(name, season, image_Url),
+        queenService.createQueen(name, season, image_Url, bracket, merge),
       ).rejects.toThrow("Error getting image");
 
       expect(supabaseStorageService.deleteImgQueen).toHaveBeenCalledWith(
@@ -400,6 +428,8 @@ describe("queenService", () => {
       const editData = {
         name: "New Name",
         image_url: "newImage",
+        bracket: 0,
+        merge: false,
       };
 
       vi.spyOn(supabaseStorageService, "updateImgQueen").mockResolvedValue(
@@ -428,6 +458,10 @@ describe("queenService", () => {
         "season1",
         "imgUrl",
       );
+
+      expect(
+        participateService.updateParticipationBracket,
+      ).toHaveBeenCalledWith("queen1", "season1", 0, false);
     });
   });
 });

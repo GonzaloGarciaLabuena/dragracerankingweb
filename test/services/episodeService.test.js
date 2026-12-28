@@ -29,6 +29,7 @@ describe("episodeService", () => {
         esFinal: false,
         esFinalDraga: false,
         esLalaparuza: false,
+        bracket: 1
       };
 
       const data = {
@@ -37,6 +38,7 @@ describe("episodeService", () => {
         esFinal: false,
         esFinalDraga: false,
         esLalaparuza: false,
+        bracket: 1
       };
 
       episodeApiClient.create.mockResolvedValue(data);
@@ -72,7 +74,8 @@ describe("episodeService", () => {
       expect(error.cause).toEqual([
         "Title for the episode is required",
         "Final values for the episode are required",
-        "Lalaparuza values for the episode are required"
+        "Lalaparuza values for the episode are required",
+        "Bracket is required to create episode"
       ]);
     });
 
@@ -82,7 +85,8 @@ describe("episodeService", () => {
           title: "title",
           esFinal: true,
           esFinalDraga: true,
-          esLalaparuza: false
+          esLalaparuza: false,
+          bracket: 1
         })
         .catch((error) => error);
 
@@ -103,7 +107,8 @@ describe("episodeService", () => {
         title: "episodeTitle",
         esFinal: false,
         esFinalDraga: false,
-        esLalaparuza: false
+        esLalaparuza: false,
+        bracket: 1
       };
 
       await expect(

@@ -159,7 +159,7 @@ export default function EpisodeModal({
                   id="queenBracket"
                   type="number"
                   value={bracket}
-                  min={0}
+                  min={-1}
                   onChange={(e) => setBracket(e.target.value)}
                   className={styles.formInput}
                 />

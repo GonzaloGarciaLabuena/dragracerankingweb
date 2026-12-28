@@ -16,7 +16,8 @@ describe("episodeApiClient", () => {
         title: "episodeTitle",
         esFinal: false,
         esFinalDraga: false,
-        esLalaparuza: false
+        esLalaparuza: false,
+        bracket: 0
       };
 
       const data = {
@@ -24,7 +25,8 @@ describe("episodeApiClient", () => {
         title: "episodeTitle",
         esFinal: false,
         esFinalDraga: false,
-        esLalaparuza: false
+        esLalaparuza: false,
+        bracket: 0
       };
 
       fetch.mockResolvedValue({
@@ -61,7 +63,8 @@ describe("episodeApiClient", () => {
           "Title is required to create episode",
           "esFinal must be a boolean to create episode",
           "esFinalDraga must be a boolean to create episode",
-          "esLalaparuza must be a boolean to create episode"
+          "esLalaparuza must be a boolean to create episode",
+          "Bracket is required to create episode"
         ],
       });
 
@@ -106,7 +109,8 @@ describe("episodeApiClient", () => {
             title: "episodeTitle",
             esFinal: false,
             esFinalDraga: false,
-            esLalaparuza: false
+            esLalaparuza: false,
+            bracket: 0
           },
         }),
       ).rejects.toThrow("Error creating episode");
@@ -125,7 +129,8 @@ describe("episodeApiClient", () => {
             title: "episodeTitle",
             esFinal: false,
             esFinalDraga: false,
-            esLalaparuza: false
+            esLalaparuza: false,
+            bracket: 0
           },
         }),
       ).rejects.toThrow("Error creating episode");

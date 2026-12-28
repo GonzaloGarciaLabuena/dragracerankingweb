@@ -12,34 +12,127 @@ import { profileService } from "@/lib/services/profileService";
 import SeasonSelector from "@/components/SeasonSelector/SeasonSelector";
 import RankingModeSelector from "@/components/RankingModeSelector/RankingModeSelector";
 import RankingTable from "./RankingTable";
+import RankingTableTournamentMerge from "./RankingTableTournamentMerge";
 import MobileOptionsSelector from "@/components/MobileOptionsSelector/MobileOptionsSelector";
 import useIsMobile from "@/hooks/useIsMobile";
+
+const prepareNormalRanking = (queens, episodes, mapPPE) => {
+  return {
+    queens,
+    episodes,
+    pointsMap: mapPPE.pointsMap,
+  };
+};
+
+const prepareTournamentRanking = (queens, episodes, mapPPE) => {
+  const brackets = [
+    ...new Set(
+      episodes
+        .map((episode) => episode.bracket)
+        .filter((bracket) => bracket != null && bracket !== -1),
+    ),
+  ];
+
+  const maps = {};
+
+  // Brackets
+  for (const bracket of brackets) {
+    const bracketEpisodes = episodes.filter(
+      (episode) => episode.bracket === bracket,
+    );
+
+    const episodeIds = new Set(bracketEpisodes.map((episode) => episode.id));
+
+    maps[bracket] = {
+      episodes: bracketEpisodes,
+      queens: queens.filter((queen) => queen.bracket === bracket),
+      pointsMap: new Map(
+        [...mapPPE.pointsMap].filter(([key]) => {
+          const episodeId = key.split("|")[1];
+          return episodeIds.has(episodeId);
+        }),
+      ),
+    };
+  }
+
+  // Merge
+  const mergeQueens = queens.filter((queen) => queen.merge);
+
+  if (mergeQueens.length > 0) {
+    const mergeQueenIds = new Set(mergeQueens.map((queen) => queen.id));
+
+    const previousBrackets = new Set(mergeQueens.map((queen) => queen.bracket));
+
+    // Episodios de los brackets + Merge
+    const mergeEpisodes = episodes.filter(
+      (episode) =>
+        episode.bracket === -1 || previousBrackets.has(episode.bracket),
+    );
+
+    const mergeEpisodeIds = new Set(mergeEpisodes.map((episode) => episode.id));
+
+    // Puntuaciones anteriores + puntuaciones del Merge
+    const mergePointsMap = new Map(
+      [...mapPPE.pointsMap].filter(([key]) => {
+        const [queenId, episodeId] = key.split("|");
+
+        return mergeQueenIds.has(queenId) && mergeEpisodeIds.has(episodeId);
+      }),
+    );
+
+    maps[-1] = {
+      episodes: mergeEpisodes,
+      queens: mergeQueens,
+      pointsMap: mergePointsMap,
+    };
+  }
+
+  return maps;
+};
 
 export default function RankingPage() {
   const tableRef = useRef(null);
   const optionsRef = useRef(null);
 
+  // ============================================
+  // ESTADOS
+  // ============================================
+
   const [seasons, setSeasons] = useState([]);
   const [selectedSeason, setSelectedSeason] = useState(null);
   const [episodes, setEpisodes] = useState([]);
+
   const [pointTypesNormal, setPointTypesNormal] = useState([]);
   const [pointTypesFinal, setPointTypesFinal] = useState([]);
   const [pointTypesFinalDraga, setPointTypesFinalDraga] = useState([]);
   const [pointTypesLipsync, setPointTypesLipsync] = useState([]);
   const [pointTypesAll, setPointTypesAll] = useState([]);
+
   const [activeCell, setActiveCell] = useState(false);
+
+  // Ranking normal
   const [pointsMap, setPointsMap] = useState(new Map());
+
+  // Datos compartidos
   const [pointsMapLipsync, setPointsMapLipsync] = useState(new Map());
   const [queens, setQueens] = useState([]);
+
+  // Tournament
+  const [mapsByBracket, setMapsByBracket] = useState({});
+
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(null);
   const [initialDataLoaded, setInitialDataLoaded] = useState(false);
   const [error, setError] = useState(null);
+
   const [sortBy, setSortBy] = useState("score");
   const [openDropdown, setOpenDropdown] = useState(null);
-  const [mapsByBracket, setMapsByBracket] = useState({});
 
   const isMobile = useIsMobile();
+
+  // ============================================
+  // FUNCIONES COMPARTIDAS - FETCH
+  // ============================================
 
   const fetchSeasons = async () => {
     const map = await seasonService.getRankableSeasons();
@@ -82,8 +175,10 @@ export default function RankingPage() {
 
   const fetchPPE = async (season, pointTypes = pointTypesAll) => {
     const map = await ppeService.getRanking(season, pointTypes);
+
     setPointsMap(map.pointsMap);
     setPointsMapLipsync(map.lipsyncPointsMap);
+
     return {
       pointsMap: map.pointsMap,
       lipsyncPointsMap: map.lipsyncPointsMap,
@@ -95,45 +190,49 @@ export default function RankingPage() {
     setProfile(profileData);
   };
 
+  // ============================================
+  // NORMAL - CARGA DEL RANKING
+  // ============================================
+
+  const loadNormalRanking = (queens, episodes, mapPPE) => {
+    const data = prepareNormalRanking(queens, episodes, mapPPE);
+
+    setQueens(data.queens);
+    setPointsMap(data.pointsMap);
+
+    // Limpiar datos de Tournament anteriores
+    setMapsByBracket({});
+  };
+
+  // ============================================
+  // TOURNAMENT - CARGA DEL RANKING
+  // ============================================
+
+  const loadTournamentRanking = (queens, episodes, mapPPE) => {
+    const maps = prepareTournamentRanking(queens, episodes, mapPPE);
+
+    setMapsByBracket(maps);
+  };
+
+  // ============================================
+  // CAMBIO DE TEMPORADA
+  // ============================================
+
   const handleSeasonChange = async (season) => {
     setLoading(true);
     setSelectedSeason(season);
+
     try {
       const [episodes, queens, mapPPE] = await Promise.all([
         fetchEpisodes(season),
         fetchQueens(season),
         fetchPPE(season),
       ]);
+
       if (season.esTournament) {
-        const brackets = [
-          ...new Set(
-            episodes
-              .map((episode) => episode.bracket)
-              .filter((bracket) => bracket != null),
-          ),
-        ];
-        console.log(mapPPE.pointsMap);
-        const mapsByBracket = {};
-
-        for (const bracket of brackets) {
-          const episodeIds = new Set(
-            episodes
-              .filter((episode) => episode.bracket === bracket)
-              .map((episode) => episode.id),
-          );
-
-          mapsByBracket[bracket] = {
-            pointsMap: new Map(
-              [...mapPPE.pointsMap].filter(([key]) => {
-                const episodeId = key.split("|")[1];
-                return episodeIds.has(episodeId);
-              }),
-            ),
-            queens: queens.filter((queen) => queen.bracket === bracket),
-          };
-        }
-
-        setMapsByBracket(mapsByBracket);
+        loadTournamentRanking(queens, episodes, mapPPE);
+      } else {
+        loadNormalRanking(queens, episodes, mapPPE);
       }
     } catch (error) {
       console.error("Error loading queens:", error);
@@ -143,26 +242,66 @@ export default function RankingPage() {
     }
   };
 
+  // ============================================
+  // NORMAL - GUARDAR RANKING
+  // ============================================
+
+  const saveNormalRanking = async () => {
+    await ppeService.saveRanking(
+      selectedSeason,
+      queens,
+      episodes,
+      pointsMap,
+      pointsMapLipsync,
+    );
+  };
+
+  // ============================================
+  // TOURNAMENT - GUARDAR RANKING
+  // ============================================
+
+  const saveTournamentRanking = async () => {
+    const tournamentPointsMap = new Map();
+
+    // Guardar primero los puntos de los brackets originales
+    Object.entries(mapsByBracket)
+      .filter(([bracket]) => bracket !== "-1")
+      .forEach(([, bracketData]) => {
+        bracketData.pointsMap.forEach((value, key) => {
+          tournamentPointsMap.set(key, value);
+        });
+      });
+
+    // El Merge tiene prioridad sobre los puntos heredados
+    const mergeData = mapsByBracket[-1];
+
+    if (mergeData) {
+      mergeData.pointsMap.forEach((value, key) => {
+        tournamentPointsMap.set(key, value);
+      });
+    }
+
+    await ppeService.saveRanking(
+      selectedSeason,
+      queens,
+      episodes,
+      tournamentPointsMap,
+      pointsMapLipsync,
+    );
+  };
+
+  // ============================================
+  // GUARDAR RANKING
+  // ============================================
+
   const saveRanking = async () => {
     try {
-      await ppeService.saveRanking(
-        selectedSeason,
-        queens,
-        episodes,
-        pointsMap,
-        pointsMapLipsync,
-      );
       if (selectedSeason.esTournament) {
-        for (const map of Object.values(mapsByBracket)) {
-          console.log(map.pointsMap);
-        }
-
-        const pointsMap = new Map(
-          Object.values(mapsByBracket).flatMap((map) => [
-            ...map.pointsMap.entries(),
-          ]),
-        );
+        await saveTournamentRanking();
+      } else {
+        await saveNormalRanking();
       }
+
       alert("Ranking guardado correctamente");
     } catch (error) {
       const details = Array.isArray(error.cause) ? error.cause.join("\n") : "";
@@ -170,6 +309,116 @@ export default function RankingPage() {
       alert(details ? `${error.message}\n\n${details}` : error.message);
     }
   };
+
+  // ============================================
+  // NORMAL - RENDERIZADO
+  // ============================================
+
+  const renderNormalRanking = () => (
+    <RankingTable
+      user={profile}
+      season={selectedSeason}
+      queens={queens}
+      episodes={episodes}
+      pointTypesNormal={pointTypesNormal}
+      pointTypesFinal={pointTypesFinal}
+      pointTypesFinalDraga={pointTypesFinalDraga}
+      pointTypesLipsync={pointTypesLipsync}
+      pointsMap={pointsMap}
+      pointsMapLipsync={pointsMapLipsync}
+      setPointsMap={setPointsMap}
+      setPointsMapLipsync={setPointsMapLipsync}
+      activeCell={activeCell}
+      setActiveCell={setActiveCell}
+      tableRef={tableRef}
+      sortBy={sortBy}
+    />
+  );
+
+  // ============================================
+  // TOURNAMENT - ACTUALIZAR PUNTUACIONES
+  // ============================================
+
+  const setBracketPointsMap = (bracket, newPointsMap) => {
+    setMapsByBracket((prev) => ({
+      ...prev,
+      [bracket]: {
+        ...prev[bracket],
+        pointsMap:
+          typeof newPointsMap === "function"
+            ? newPointsMap(prev[bracket].pointsMap)
+            : newPointsMap,
+      },
+    }));
+  };
+
+  // ============================================
+  // TOURNAMENT - RENDERIZADO
+  // ============================================
+
+  const renderTournamentRanking = () => {
+    const sortedBrackets = Object.entries(mapsByBracket).sort(([a], [b]) => {
+      if (a === "-1") return 1;
+      if (b === "-1") return -1;
+      return Number(a) - Number(b);
+    });
+
+    const episodesMerge = episodes.filter((episode) => episode.bracket === -1);
+
+    return sortedBrackets.map(([bracket, bracketData]) => (
+      <div key={bracket}>
+        <h2>{bracket === "-1" ? "Merge" : `Bracket ${bracket}`}</h2>
+        {bracket === "-1" ? (
+          <RankingTableTournamentMerge
+            user={profile}
+            season={selectedSeason}
+            queens={bracketData.queens}
+            episodes={episodesMerge}
+            allEpisodes={episodes}
+            pointTypesNormal={pointTypesNormal}
+            pointTypesFinal={pointTypesFinal}
+            pointTypesFinalDraga={pointTypesFinalDraga}
+            pointTypesLipsync={pointTypesLipsync}
+            pointsMap={bracketData.pointsMap}
+            pointsMapLipsync={pointsMapLipsync}
+            setPointsMap={(newPointsMap) =>
+              setBracketPointsMap(bracket, newPointsMap)
+            }
+            setPointsMapLipsync={setPointsMapLipsync}
+            activeCell={activeCell}
+            setActiveCell={setActiveCell}
+            tableRef={tableRef}
+            sortBy={sortBy}
+          />
+        ) : (
+          <RankingTable
+            user={profile}
+            season={selectedSeason}
+            queens={bracketData.queens}
+            episodes={bracketData.episodes}
+            pointTypesNormal={pointTypesNormal}
+            pointTypesFinal={pointTypesFinal}
+            pointTypesFinalDraga={pointTypesFinalDraga}
+            pointTypesLipsync={pointTypesLipsync}
+            pointsMap={bracketData.pointsMap}
+            pointsMapLipsync={pointsMapLipsync}
+            setPointsMap={(newPointsMap) =>
+              setBracketPointsMap(bracket, newPointsMap)
+            }
+            setPointsMapLipsync={setPointsMapLipsync}
+            activeCell={activeCell}
+            setActiveCell={setActiveCell}
+            tableRef={tableRef}
+            sortBy={sortBy}
+          />
+        )}
+      </div>
+    ));
+  };
+
+  // ============================================
+  // FUNCIONES COMPARTIDAS - DESCARGA
+  // ============================================
 
   const downloadRanking = async () => {
     if (!tableRef.current) return;
@@ -204,9 +453,17 @@ export default function RankingPage() {
     }
   };
 
+  // ============================================
+  // FUNCIONES COMPARTIDAS - DROPDOWN
+  // ============================================
+
   const handleDropdown = (dropdown) => {
     setOpenDropdown((prev) => (prev === dropdown ? null : dropdown));
   };
+
+  // ============================================
+  // USE EFFECT - CARGA INICIAL
+  // ============================================
 
   useEffect(() => {
     const loadData = async () => {
@@ -239,6 +496,10 @@ export default function RankingPage() {
     };
   }, []);
 
+  // ============================================
+  // USE EFFECT - TEMPORADA DESDE URL
+  // ============================================
+
   useEffect(() => {
     const seasonId = new URLSearchParams(window.location.search).get(
       "seasonId",
@@ -257,19 +518,9 @@ export default function RankingPage() {
     }
   }, [initialDataLoaded, seasons]);
 
-  const setBracketPointsMap = (bracket, newPointsMap) => {
-    setMapsByBracket((prev) => ({
-      ...prev,
-      [bracket]: {
-        ...prev[bracket],
-        pointsMap:
-          typeof newPointsMap === "function"
-            ? newPointsMap(prev[bracket].pointsMap)
-            : newPointsMap,
-      },
-    }));
-    setPointsMap(newPointsMap)
-  };
+  // ============================================
+  // RENDER
+  // ============================================
 
   return (
     <div className={styles.pageContent}>
@@ -301,6 +552,7 @@ export default function RankingPage() {
             Temporada
           </SeasonSelector>
         </div>
+
         {isMobile === null ? null : isMobile ? (
           <div className={styles.mobileOptions}>
             <MobileOptionsSelector
@@ -310,7 +562,7 @@ export default function RankingPage() {
               downloadRanking={downloadRanking}
               dropdownOpen={openDropdown === "mobileOptions"}
               setDropdownOpen={() => handleDropdown("mobileOptions")}
-            ></MobileOptionsSelector>
+            />
           </div>
         ) : (
           <div className={styles.desktopOptions}>
@@ -344,55 +596,9 @@ export default function RankingPage() {
       </div>
 
       {selectedSeason &&
-        (selectedSeason.esTournament ? (
-          Object.entries(mapsByBracket).map(([bracket, bracketData]) => (
-            <div key={bracket}>
-              <h2>Bracket {bracket}</h2>
-
-              <RankingTable
-                user={profile}
-                season={selectedSeason}
-                queens={bracketData.queens}
-                episodes={episodes.filter(
-                  (episode) => episode.bracket === Number(bracket),
-                )}
-                pointTypesNormal={pointTypesNormal}
-                pointTypesFinal={pointTypesFinal}
-                pointTypesFinalDraga={pointTypesFinalDraga}
-                pointTypesLipsync={pointTypesLipsync}
-                pointsMap={bracketData.pointsMap}
-                pointsMapLipsync={pointsMapLipsync}
-                setPointsMap={(newPointsMap) =>
-                  setBracketPointsMap(bracket, newPointsMap)
-                }
-                setPointsMapLipsync={setPointsMapLipsync}
-                activeCell={activeCell}
-                setActiveCell={setActiveCell}
-                tableRef={tableRef}
-                sortBy={sortBy}
-              />
-            </div>
-          ))
-        ) : (
-          <RankingTable
-            user={profile}
-            season={selectedSeason}
-            queens={queens}
-            episodes={episodes}
-            pointTypesNormal={pointTypesNormal}
-            pointTypesFinal={pointTypesFinal}
-            pointTypesFinalDraga={pointTypesFinalDraga}
-            pointTypesLipsync={pointTypesLipsync}
-            pointsMap={pointsMap}
-            pointsMapLipsync={pointsMapLipsync}
-            setPointsMap={setPointsMap}
-            setPointsMapLipsync={setPointsMapLipsync}
-            activeCell={activeCell}
-            setActiveCell={setActiveCell}
-            tableRef={tableRef}
-            sortBy={sortBy}
-          />
-        ))}
+        (selectedSeason.esTournament
+          ? renderTournamentRanking()
+          : renderNormalRanking())}
     </div>
   );
 }

@@ -11,13 +11,14 @@ export async function POST(request) {
     return Response.json({ error: authError.message }, { status: 401 });
   }
 
-  const { queenId, seasonId, image_url, bracket } = await request.json();
+  const { queenId, seasonId, image_url, bracket, merge } = await request.json();
 
   const { data, error: dbError } = await supabase.rpc("create_participate", {
     p_queen_id: queenId,
     p_season_id: seasonId,
     p_image_url: image_url,
     p_bracket: bracket ?? 0,
+    p_merge: merge
   });
 
   if (dbError) {

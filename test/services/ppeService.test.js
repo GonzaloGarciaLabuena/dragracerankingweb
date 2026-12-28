@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   rowsToSave,
   createPPEMap,
+  createLipsyncPPEMap,
   ppeService,
 } from "../../lib/services/ppeService";
 import { ppeApiClient } from "../../lib/client/ppe/ppeApiClient";
@@ -512,6 +513,39 @@ describe("ppeService", () => {
       const result = createPPEMap(ranking, pointTypes);
 
       expect(result.has("queen1|episode1")).toBe(false);
+    });
+  });
+
+  describe("createLipsyncPPEMap", () => {
+    it("crea un mapa con las puntuaciones de cada batalla de lipsync", () => {
+      const ranking = [
+        {
+          ppe_reference: {
+            queen_id: {
+              id: "queen1",
+            },
+            episode_id: {
+              id: "episode1",
+            },
+            lipsync_battle_id: "battle1"
+          },
+          point_type_id: {
+            id: "point24",
+          },
+        },
+      ];
+
+      const pointTypes = [
+        {
+          id: "point24",
+          name: "GAGGED ",
+          value: 5,
+        },
+      ];
+
+      const result = createLipsyncPPEMap(ranking, pointTypes);
+
+      expect(result.get("episode1|battle1|queen1")).toEqual(pointTypes[0]);
     });
   });
 

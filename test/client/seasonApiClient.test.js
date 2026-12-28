@@ -14,12 +14,14 @@ describe("seasonApiClient", () => {
       const name = "nameSeason1";
       const franchise = "FR1";
       const year = 2026;
+      const tournament = false;
 
       const data = {
         id: "name1",
         name: "nameSeason1",
         franchise: "FR1",
         year: 2026,
+        tournament: false
       };
 
       fetch.mockResolvedValue({
@@ -27,14 +29,14 @@ describe("seasonApiClient", () => {
         json: vi.fn().mockResolvedValue(data),
       });
 
-      const result = await seasonApiClient.create({ name, franchise, year });
+      const result = await seasonApiClient.create({ name, franchise, year, tournament });
 
       expect(fetch).toHaveBeenCalledWith("/api/season", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ name, franchise, year }),
+        body: JSON.stringify({ name, franchise, year, tournament }),
       });
 
       expect(result).toEqual(data);
@@ -46,6 +48,7 @@ describe("seasonApiClient", () => {
           name: null,
           franchise: null,
           year: null,
+          tournament: null
         }),
       ).rejects.toMatchObject({
         message: "Invalid data",
@@ -53,6 +56,7 @@ describe("seasonApiClient", () => {
           "Name is required to create episode",
           "Franchise is required to create episode",
           "Year is required to create episode",
+          "Tournament must be a boolean to create season"
         ],
       });
 
@@ -81,6 +85,7 @@ describe("seasonApiClient", () => {
           name: "name1",
           franchise: "franchise1",
           year: 2026,
+          tournament: false
         }),
       ).rejects.toThrow("Error creating season");
     });
@@ -96,6 +101,7 @@ describe("seasonApiClient", () => {
           name: "name1",
           franchise: "franchise1",
           year: 2026,
+          tournament: false
         }),
       ).rejects.toThrow("Error creating season");
     });
@@ -148,12 +154,14 @@ describe("seasonApiClient", () => {
       const name = "newSeason1";
       const franchise = "NEWFR1";
       const year = 2027;
+      const tournament = false;
 
       const data = {
         id: "season1",
         name: "newSeason1",
         franchise: "NEWFR1",
         year: 2027,
+        tournament: false
       };
 
       fetch.mockResolvedValue({
@@ -166,6 +174,7 @@ describe("seasonApiClient", () => {
         name,
         franchise,
         year,
+        tournament
       });
 
       expect(fetch).toHaveBeenCalledWith("/api/season", {
@@ -176,6 +185,7 @@ describe("seasonApiClient", () => {
           name,
           franchise,
           year,
+          tournament
         }),
       });
 
@@ -190,6 +200,7 @@ describe("seasonApiClient", () => {
           name: null,
           franchise: null,
           year: null,
+          tournament: null
         }),
       ).rejects.toMatchObject({
         message: "Invalid data",
@@ -198,6 +209,7 @@ describe("seasonApiClient", () => {
           "Name is required to update episode",
           "Franchise is required to update episode",
           "Year is required to update episode",
+          "Tournament must be a boolean to create season"
         ],
       });
 
@@ -227,6 +239,7 @@ describe("seasonApiClient", () => {
           name: "name1",
           franchise: "franchise1",
           year: 2026,
+          tournament: false
         }),
       ).rejects.toThrow("Error updating seasons");
     });
@@ -243,6 +256,7 @@ describe("seasonApiClient", () => {
           name: "name1",
           franchise: "franchise1",
           year: 2026,
+          tournament: false
         }),
       ).rejects.toThrow("Error updating seasons");
     });
@@ -358,6 +372,83 @@ describe("seasonApiClient", () => {
       await expect(
         seasonApiClient.getUserRankedSeasons("user1"),
       ).rejects.toThrow("Error fetching seasons");
+    });
+  });
+
+  describe("delete", () => {
+    it("calls the API correctly and returns the data", async () => {
+      const id = "season1";
+
+      fetch.mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue({ success: true }),
+      });
+
+      const result = await seasonApiClient.delete({
+        id,
+      });
+
+      expect(fetch).toHaveBeenCalledWith("/api/season", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+        }),
+      });
+
+      expect(result.success).toEqual(true);
+    });
+
+    it("throws validation errors when the data is invalid", async () => {
+      await expect(
+        seasonApiClient.delete({
+          id: null,
+        }),
+      ).rejects.toMatchObject({
+        message: "Invalid data",
+        cause: [
+          "Season Id is required to delete episode"
+        ],
+      });
+
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("throws an error when data is not an object", async () => {
+      await expect(seasonApiClient.delete(null)).rejects.toMatchObject({
+        message: "Invalid data",
+        cause: ["Data object is required to delete season"],
+      });
+
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("throws the API error", async () => {
+      fetch.mockResolvedValue({
+        ok: false,
+        json: vi.fn().mockResolvedValue({
+          error: "Error deleting season",
+        }),
+      });
+
+      await expect(
+        seasonApiClient.delete({
+          id: "user1",
+        }),
+      ).rejects.toThrow("Error deleting season");
+    });
+
+    it("throws the default error if the API does not provide an error", async () => {
+      fetch.mockResolvedValue({
+        ok: false,
+        json: vi.fn().mockResolvedValue({}),
+      });
+
+      await expect(
+        seasonApiClient.delete({
+          id: "user1",
+        }),
+      ).rejects.toThrow("Error deleting season");
     });
   });
 });

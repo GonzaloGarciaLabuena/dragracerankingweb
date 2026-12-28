@@ -174,14 +174,17 @@ export default function QueensAdmin() {
       )}
       {editQueen && (
         <QueenNewModal
+          seasons={seasons}
           season={selectedSeason}
           queen={selectedQueen}
           onClose={() => setEditQueen(false)}
-          onSave={async ({ name, image_url, season }) => {
+          onSave={async ({ name, image_url, season, bracket, merge }) => {
             await queenService.updateQueen(selectedQueen, selectedSeason, {
               name,
               image_url,
               season,
+              bracket,
+              merge,
             });
             if (selectedSeason) {
               fetchQueensOnlySeason(selectedSeason);
@@ -197,11 +200,18 @@ export default function QueensAdmin() {
 
       {newQueen && (
         <QueenNewModal
+          seasons={seasons}
           season={selectedSeason}
           onClose={() => setNewQueen(false)}
-          onSave={async ({ name, image_url, season, bracket }) => {
+          onSave={async ({ name, image_url, season, bracket, merge }) => {
             try {
-              const result = await queenService.createQueen(name, season, image_url, bracket);
+              const result = await queenService.createQueen(
+                name,
+                season,
+                image_url,
+                bracket,
+                merge,
+              );
 
               if (result) {
                 alert(`Reina ${name} creada correctamente`);

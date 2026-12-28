@@ -11,6 +11,7 @@ import useIsMobile from "@/hooks/useIsMobile";
 
 export default function QueenNewModal({
   children,
+  seasons,
   season,
   queen = {},
   onClose,
@@ -20,7 +21,11 @@ export default function QueenNewModal({
   const [url, setUrl] = useState(queen.image_url || "");
   const [imagePreview, setImagePreview] = useState(queen.image_url || null);
   const [selectedSeason, setSelectedSeason] = useState(queen.season || season);
-  const [seasons, setSeasons] = useState([]);
+  const [tournament, setTournament] = useState(
+    selectedSeason?.esTournament || false,
+  );
+  const [bracket, setBracket] = useState(queen.bracket || 0);
+  const [merge, setMerge] = useState(queen.merge || false);
   const [openDropdown, setOpenDropdown] = useState(null);
 
   const optionsRef = useRef(null);
@@ -28,21 +33,18 @@ export default function QueenNewModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-
-    onSave({ name: name, image_url: url, season: selectedSeason });
+    onSave({
+      name: name,
+      image_url: url,
+      season: selectedSeason,
+      bracket: tournament ? Number(bracket) : 0,
+      merge: merge
+    });
   };
 
   const handleSeasonChange = (seasonChange) => {
     setSelectedSeason(seasonChange);
-  };
-
-  const fetchSeasons = async () => {
-    try {
-      const seasonList = await seasonService.getAllSeasons();
-      setSeasons(seasonList);
-    } catch (error) {
-      console.error("Error fetching queens list:", error);
-    }
+    setTournament(seasonChange.esTournament);
   };
 
   const handleDropdown = (dropdown) => {
@@ -50,7 +52,6 @@ export default function QueenNewModal({
   };
 
   useEffect(() => {
-    fetchSeasons();
 
     const handleClick = (event) => {
       if (optionsRef.current && !optionsRef.current.contains(event.target)) {
@@ -109,6 +110,25 @@ export default function QueenNewModal({
                   </div>
                 </div>
 
+                {tournament && (
+                  <>
+                    <div className={styles.formLabelContainer}>
+                      <label className={styles.bracket}>En bracket</label>
+                    </div>
+
+                    <div className={styles.formInputContainer}>
+                      <input
+                        id="queenBracket"
+                        type="number"
+                        value={bracket}
+                        min={0}
+                        onChange={(e) => setBracket(e.target.value)}
+                        className={styles.formInput}
+                      />
+                    </div>
+                  </>
+                )}
+
                 <div className={styles.formLabelContainer}>
                   <label className={styles.formLabel}>Url</label>
                 </div>
@@ -158,6 +178,43 @@ export default function QueenNewModal({
                     />
                   </div>
                 </div>
+
+                {tournament && (
+                  <div className={styles.formInputTournamentContainer}>
+                    <div className={styles.formInputContainer}>
+                      <div ref={optionsRef} className={styles.bracketContainer}>
+                        <span className={styles.bracket}>En bracket</span>
+
+                        <input
+                          id="queenBracket"
+                          type="number"
+                          value={bracket}
+                          min={0}
+                          onChange={(e) => setBracket(e.target.value)}
+                          className={styles.formInputBracket}
+                        />
+                      </div>
+                    </div>
+                    <div className={styles.formInputContainer}>
+                      <div ref={optionsRef} className={styles.bracketContainer}>
+                        <label className={styles.formLabel}>
+                          ¿Pasa el merge?
+                        </label>
+
+                        <input
+                          id="tournament"
+                          type="checkbox"
+                          checked={merge}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setMerge(checked);
+                          }}
+                          className={styles.checkbox}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <div className={styles.formInputContainer}>
                   <label className={styles.formLabel}>Url</label>

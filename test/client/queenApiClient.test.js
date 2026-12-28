@@ -165,6 +165,8 @@ describe("queenApiClient", () => {
         name: "name1",
         seasonId: "season1",
         image_url: "image_url1",
+        bracket: 0,
+        merge: false
       };
       fetch.mockResolvedValue({
         ok: true,
@@ -193,6 +195,8 @@ describe("queenApiClient", () => {
           "Queen Name is required to create queen",
           "Season ID is required to create queen",
           "Image Url is required to create queen",
+          "Bracket is required to create queen",
+          "Merge must be a boolean to create season"
         ],
       });
 
@@ -221,6 +225,8 @@ describe("queenApiClient", () => {
           name: "name1",
           seasonId: "season1",
           image_url: "image_url1",
+          bracket: 0,
+          merge: false
         }),
       ).rejects.toThrow("Error creating queen");
     });
@@ -236,6 +242,8 @@ describe("queenApiClient", () => {
           name: "name1",
           seasonId: "season1",
           image_url: "image_url1",
+          bracket: 0,
+          merge: false
         }),
       ).rejects.toThrow("Error creating queen");
     });

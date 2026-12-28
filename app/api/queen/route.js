@@ -28,11 +28,16 @@ export async function GET(request) {
       season: season_id(
         id,
         name,
-        franchise
+        franchise,
+        esTournament
       ),
       queen: queen_id (
         id,
         name
+      ),
+      participate_bracket (
+        bracket,
+        merge
       )
     `,
       { count: "exact" },
@@ -63,13 +68,16 @@ export async function POST(request) {
     return response;
   }
 
-  const body = await request.json();
+  const { name, seasonId, image_url, bracket, merge } = await request.json();
+
   const { data, error: dbError } = await supabase.rpc(
     "create_queen_participate",
     {
-      p_name: body.name,
-      p_season_id: body.seasonId,
-      p_image_url: body.image_url,
+      p_name: name,
+      p_season_id: seasonId,
+      p_image_url: image_url,
+      p_bracket: bracket,
+      p_merge: merge,
     },
   );
 
@@ -117,23 +125,23 @@ export async function PATCH(request) {
     return Response.json({ error: "Queen ID is required" }, { status: 400 });
   }
 
-  if (!queenName) {
-    return Response.json({ error: "Queen Name is required" }, { status: 400 });
-  }
+  let data = {};
 
-  const updates = {
-    name: queenName,
-  };
+  if (queenName !== undefined) {
+    const { data: queenData, error: dbError } = await supabase
+      .from("queen")
+      .update({
+        name: queenName,
+      })
+      .eq("id", queenId)
+      .select()
+      .single();
 
-  const { data, error: dbError } = await supabase
-    .from("queen")
-    .update(updates)
-    .eq("id", queenId)
-    .select()
-    .single();
+    if (dbError) {
+      return NextResponse.json({ error: dbError.message }, { status: 500 });
+    }
 
-  if (dbError) {
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+    data = queenData;
   }
 
   return NextResponse.json({

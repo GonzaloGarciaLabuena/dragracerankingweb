@@ -15,6 +15,8 @@ describe("participateApiClient", () => {
         queenId: "queen1",
         seasonId: "season1",
         image_url: "image_url1",
+        bracket: 1,
+        merge: false,
       };
 
       const data = { exists: true };
@@ -28,6 +30,8 @@ describe("participateApiClient", () => {
         queenId: input.queenId,
         seasonId: input.seasonId,
         image_url: input.image_url,
+        bracket: input.bracket,
+        merge: input.merge,
       });
 
       expect(fetch).toHaveBeenCalledWith("/api/participate", {
@@ -47,6 +51,8 @@ describe("participateApiClient", () => {
           queenId: null,
           seasonId: null,
           image_url: null,
+          bracket: null,
+          merge: null,
         }),
       ).rejects.toMatchObject({
         message: "Invalid data",
@@ -54,6 +60,8 @@ describe("participateApiClient", () => {
           "Queen ID is required to create participate",
           "Season ID is required to create participate",
           "Image Url is required to create participate",
+          "Bracket is required to create participate",
+          "Merge is required to create participate",
         ],
       });
 
@@ -82,6 +90,8 @@ describe("participateApiClient", () => {
           queenId: "queen1",
           seasonId: "season1",
           image_url: "image_url1",
+          bracket: 1,
+          merge: false,
         }),
       ).rejects.toThrow("Error creating participate");
     });
@@ -97,6 +107,8 @@ describe("participateApiClient", () => {
           queenId: "queen1",
           seasonId: "season1",
           image_url: "image_url1",
+          bracket: 1,
+          merge: false,
         }),
       ).rejects.toThrow("Error creating participate");
     });
@@ -323,6 +335,110 @@ describe("participateApiClient", () => {
           imgPath: "image/path.jpg",
         }),
       ).rejects.toThrow("Error deleting participate");
+    });
+  });
+
+  describe("updateBracket", () => {
+    it("calls the API correctly and returns the data", async () => {
+      const input = {
+        queenId: "queen1",
+        seasonId: "season1",
+        bracket: 1,
+        merge: false,
+      };
+
+      const data = {
+        season_id: "season1",
+        queen_id: "queen1",
+        bracket: 1,
+        merge: false,
+      };
+
+      fetch.mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue(data),
+      });
+
+      const result = await participateApiClient.updateBracket({
+        queenId: input.queenId,
+        seasonId: input.seasonId,
+        bracket: input.bracket,
+        merge: input.merge
+      });
+
+      expect(fetch).toHaveBeenCalledWith("/api/participate_bracket", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(input),
+      });
+
+      expect(result).toEqual(data);
+    });
+
+    it("throws validation errors when the data is invalid", async () => {
+      await expect(
+        participateApiClient.updateBracket({
+          queenId: null,
+          seasonId: null,
+          bracket: null,
+          merge: null
+        }),
+      ).rejects.toMatchObject({
+        message: "Invalid data",
+        cause: [
+          "Queen ID is required to update participate",
+          "Season ID is required to update participate",
+          "Bracket is required to update a participation",
+          "Merge is required to update a participation"
+        ],
+      });
+
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("throws an error when data is not an object", async () => {
+      await expect(participateApiClient.updateBracket(null)).rejects.toMatchObject({
+        message: "Invalid data",
+        cause: ["Data object is required to update participate"],
+      });
+
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("throws the API error", async () => {
+      fetch.mockResolvedValue({
+        ok: false,
+        json: vi.fn().mockResolvedValue({
+          error: "Error updating participate bracket",
+        }),
+      });
+
+      await expect(
+        participateApiClient.updateBracket({
+          queenId: "queen1",
+          seasonId: "season1",
+          bracket: 1,
+          merge: false
+        }),
+      ).rejects.toThrow("Error updating participate bracket");
+    });
+
+    it("throws the default error if the API does not provide an error", async () => {
+      fetch.mockResolvedValue({
+        ok: false,
+        json: vi.fn().mockResolvedValue({}),
+      });
+
+      await expect(
+        participateApiClient.updateBracket({
+          queenId: "queen1",
+          seasonId: "season1",
+          bracket: 1,
+          merge: false
+        }),
+      ).rejects.toThrow("Error updating participate bracket");
     });
   });
 });

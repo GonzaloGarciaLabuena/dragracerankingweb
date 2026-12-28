@@ -180,6 +180,81 @@
   margin-top: 8px;
 }
 
+.checkbox {
+    appearance: none;
+
+    width: 20px;
+    height: 20px;
+
+    margin: 0;
+
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+
+    background-color: var(--color-surface);
+
+    cursor: pointer;
+
+    display: grid;
+    place-content: center;
+}
+
+.checkbox:hover {
+    background-color: var(--color-hover);
+    border-color: var(--color-text-secondary);
+}
+
+.checkbox:checked {
+    background-color: var(--color-hover);
+    border-color: var(--color-text-secondary);
+}
+
+.checkbox:checked::after {
+    content: '';
+
+    width: 5px;
+    height: 10px;
+
+    border: solid var(--color-text);
+    border-width: 0 2px 2px 0;
+
+    transform: rotate(45deg);
+}
+
+.bracketContainer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.formInputTournamentContainer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+.formInputBracket {
+  flex: 0 0 55px;
+  width: 55px;
+  padding: 10px 8px;
+  box-sizing: border-box;
+
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: var(--color-surface, white);
+  color: var(--color-text, #222);
+  font: inherit;
+}
+
+.formInputBracket:focus {
+  outline: 2px solid var(--color-primary, #777);
+  outline-offset: 1px;
+}
+
 @media (max-width: 769px) {
   .modalOverlay {
     align-items: center;
